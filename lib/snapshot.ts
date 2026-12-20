@@ -1,14 +1,15 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { REFRESH_INTERVAL_MINUTES } from "./config";
+import { sql } from "./db";
 import { PUBLIC_ANALYSES, PUBLIC_ITEMS } from "./public-sources";
 import { SAMPLE_ANALYSES, SAMPLE_ITEMS } from "./sample-data";
 import { analyzePost, summarizePost } from "./summarize";
 import type { FeedSnapshot } from "./types";
 import { fetchLivePosts, readBearerToken } from "./x-client";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const FEED_PATH = path.join(DATA_DIR, "feed.json");
+const FEED_PATH = path.join(process.cwd(), "data", "feed.json");
+const SNAPSHOT_ID = "latest";
 
 export function waitingMessage(): string {
   return "实时抓取正在等待 X API 密钥。当前页面展示带标记的示例条目，以及可公开核对的文章。";
@@ -30,6 +31,18 @@ export function buildSampleSnapshot(now = new Date()): FeedSnapshot {
 
 export async function readStoredSnapshot(): Promise<FeedSnapshot | null> {
   try {
+    const rows = await sql<{ payload: FeedSnapshot | string }>(
+      "select payload from feed_snapshots where id = $1",
+      [SNAPSHOT_ID],
+    );
+    const payload = rows[0]?.payload;
+    if (typeof payload === "string") return JSON.parse(payload) as FeedSnapshot;
+    if (payload) return payload;
+  } catch {
+    // Fall through to the committed seed file when the database is unavailable.
+  }
+
+  try {
     const raw = await readFile(FEED_PATH, "utf8");
     return JSON.parse(raw) as FeedSnapshot;
   } catch {
@@ -38,8 +51,12 @@ export async function readStoredSnapshot(): Promise<FeedSnapshot | null> {
 }
 
 export async function writeSnapshot(snapshot: FeedSnapshot): Promise<void> {
-  await mkdir(DATA_DIR, { recursive: true });
-  await writeFile(FEED_PATH, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
+  await sql(
+    `insert into feed_snapshots (id, payload, updated_at)
+     values ($1, $2::jsonb, now())
+     on conflict (id) do update set payload = excluded.payload, updated_at = now()`,
+    [SNAPSHOT_ID, JSON.stringify(snapshot)],
+  );
 }
 
 export async function refreshSnapshot(now = new Date()): Promise<FeedSnapshot> {

@@ -6,4 +6,5 @@ out
 .env
 .env.*
 !.env.example
-.pglite
+.pglite/
+
