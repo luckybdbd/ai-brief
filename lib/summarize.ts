@@ -1,4 +1,5 @@
 import { TOPICS, WATCH_ACCOUNTS } from "./config";
+import { isSubstantivePost, usefulPoints } from "./quality";
 import type { Analysis, FeedItem, TopicId } from "./types";
 import type { XPost } from "./x-client";
 
@@ -43,14 +44,14 @@ function isHighValue(post: XPost, topics: TopicId[]): boolean {
   return (watched && (engagement >= 200 || post.text.length >= 180)) || (topical && engagement >= 500);
 }
 
-export function summarizePost(post: XPost): FeedItem {
+export function summarizePost(post: XPost): FeedItem | null {
+  if (!isSubstantivePost(post.text)) return null;
+
   const sentences = splitSentences(post.text);
   const topics = detectTopics(post.text);
   const highValue = isHighValue(post, topics);
   const summary = clip(sentences[0] ?? post.text, 140);
-  const points = (sentences.length > 1 ? sentences.slice(0, 4) : [clip(post.text, 160)]).map((sentence) =>
-    clip(sentence, 180),
-  );
+  const points = usefulPoints(post.text, summary).map((sentence) => clip(sentence, 180));
 
   return {
     id: `x-${post.id}`,
@@ -104,7 +105,7 @@ export function analyzePost(item: FeedItem): Analysis | null {
       },
       {
         heading: "抽出的要点",
-        body: item.points.join(" "),
+        body: item.points.length > 0 ? item.points.join(" ") : "原文没有更多可单独列出的要点。",
       },
       {
         heading: "为何标为高价值",

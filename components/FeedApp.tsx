@@ -126,11 +126,13 @@ function FeedCard({ item }: { item: FeedItem }) {
         {item.sourceHandle ? ` · @${item.sourceHandle}` : ""} · {formatShanghaiTime(item.publishedAt)}
       </div>
       <p>{item.summary}</p>
-      <ul className="points">
-        {item.points.map((point) => (
-          <li key={point}>{point}</li>
-        ))}
-      </ul>
+      {item.points.length > 0 ? (
+        <ul className="points">
+          {item.points.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ul>
+      ) : null}
       <div className="card-actions">
         {item.analysisId ? <a href={`/analysis/${item.analysisId}`}>阅读深度分析</a> : null}
         {item.url ? (

@@ -99,7 +99,7 @@ async function lookupUserId(handle: string, token: string): Promise<string | nul
 
 async function fetchUserPosts(userId: string, token: string): Promise<XPost[]> {
   const payload = await xGet(`/users/${encodeURIComponent(userId)}/tweets`, token, {
-    max_results: "10",
+    max_results: "20",
     exclude: "retweets,replies",
     "tweet.fields": "created_at,public_metrics,author_id",
     expansions: "author_id",
@@ -111,7 +111,7 @@ async function fetchUserPosts(userId: string, token: string): Promise<XPost[]> {
 async function fetchTopicPosts(token: string): Promise<XPost[]> {
   const payload = await xGet("/tweets/search/recent", token, {
     query: TOPIC_QUERY,
-    max_results: "10",
+    max_results: "20",
     "tweet.fields": "created_at,public_metrics,author_id",
     expansions: "author_id",
     "user.fields": "name,username",

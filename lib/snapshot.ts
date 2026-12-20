@@ -4,6 +4,7 @@ import { REFRESH_INTERVAL_MINUTES } from "./config";
 import { sql } from "./db";
 import { PUBLIC_ANALYSES, PUBLIC_ITEMS } from "./public-sources";
 import { SAMPLE_ANALYSES, SAMPLE_ITEMS } from "./sample-data";
+import { isSubstantivePost } from "./quality";
 import { analyzePost, summarizePost } from "./summarize";
 import type { FeedSnapshot } from "./types";
 import { fetchLivePosts, readBearerToken } from "./x-client";
@@ -69,7 +70,7 @@ export async function refreshSnapshot(now = new Date()): Promise<FeedSnapshot> {
 
   try {
     const posts = await fetchLivePosts(token);
-    const liveItems = posts.map(summarizePost);
+    const liveItems = posts.map(summarizePost).filter((item) => item !== null);
     const liveAnalyses = liveItems.map(analyzePost).filter((item) => item !== null);
     const iso = now.toISOString();
     const snapshot: FeedSnapshot = {
@@ -117,8 +118,20 @@ function isFresh(snapshot: FeedSnapshot, now: number): boolean {
   return Number.isFinite(updated) && now - updated < REFRESH_INTERVAL_MINUTES * 60 * 1000;
 }
 
+function keepItem(item: FeedSnapshot["items"][number]): boolean {
+  if (item.kind !== "x") return true;
+  return isSubstantivePost(item.originalText ?? item.summary);
+}
+
 function withCurrentInterval(snapshot: FeedSnapshot): FeedSnapshot {
-  return { ...snapshot, refreshIntervalMinutes: REFRESH_INTERVAL_MINUTES };
+  const items = snapshot.items.filter(keepItem);
+  const keptIds = new Set(items.map((item) => item.id));
+  return {
+    ...snapshot,
+    refreshIntervalMinutes: REFRESH_INTERVAL_MINUTES,
+    items,
+    analyses: snapshot.analyses.filter((analysis) => keptIds.has(analysis.itemId) || analysis.sample || !analysis.itemId.startsWith("x-")),
+  };
 }
 
 export async function getFeedSnapshot(): Promise<FeedSnapshot> {
@@ -134,7 +147,7 @@ export async function getFeedSnapshot(): Promise<FeedSnapshot> {
       const stored = await readStoredSnapshot();
       if (stored && isFresh(stored, Date.now()) && !readBearerToken()) {
         current.snapshot = stored;
-        return stored;
+        return withCurrentInterval(stored);
       }
       const next = await refreshSnapshot();
       current.snapshot = next;

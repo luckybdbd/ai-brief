@@ -307,7 +307,51 @@ function clip(text, max) {
   return text.length <= max ? text : `${text.slice(0, max - 1).trim()}…`;
 }
 
+function normalizePostText(text) {
+  return text
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/@\w+/g, " ")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isSubstantivePost(text) {
+  const normalized = normalizePostText(text);
+  if (!normalized) return false;
+  if (/^(hi|hello|hey|thanks|thank you|good morning|大家好|早上好|晚安|恭喜|生日快乐)\b/i.test(normalized)) return false;
+  if (/(followers|most followed|关注者|粉丝)/i.test(normalized) && !/(芯片|半导体|激光|供应链|估值|融资|chip|gpu|robot)/i.test(normalized)) {
+    return false;
+  }
+  const hasNumber = /\d/.test(normalized);
+  const substanceRe =
+    /(%|\$[A-Za-z]{1,6}\b|亿|万|million|billion|percent|估值|融资|出货|产能|订单|协议|激光|基板|晶圆|封装|光模块|供应链|发布|推出|宣布|目标|预计|launch|deal|agreement|demand|revenue)/i;
+  const hasSubstance = substanceRe.test(normalized) || (hasNumber && normalized.length >= 80);
+  const sentences = normalized.split(/(?<=[。！？.!?])\s+/).filter(Boolean);
+  if (/(卧槽|哈哈+|呵呵|笑死|绷不住|离谱|🤣|😂|😅|lol\b|lmao\b|omg\b|怎么做到|好多[~～!！]*$)/i.test(normalized) && !(hasNumber && substanceRe.test(normalized) && normalized.length >= 80)) {
+    return false;
+  }
+  if (normalized.length < 36 && !hasSubstance) return false;
+  if (sentences.length <= 1 && normalized.length < 70 && !hasSubstance) return false;
+  if (!hasSubstance && normalized.length < 110) return false;
+  return true;
+}
+
+function usefulPoints(text, summary) {
+  const sentences = text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[。！？.!?])\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const summaryKey = summary.replace(/…$/, "").slice(0, 40);
+  return sentences
+    .filter((sentence) => !sentence.startsWith(summaryKey) && sentence !== summary)
+    .filter((sentence) => isSubstantivePost(sentence) || /\d|估值|融资|发布|宣布/.test(sentence))
+    .slice(0, 4);
+}
+
 function summarizePost(post) {
+  if (!isSubstantivePost(post.text)) return null;
   const topics = detectTopics(post.text);
   const engagement = post.likeCount + post.retweetCount * 2 + post.replyCount;
   const watched = WATCH_ACCOUNTS.some((account) => account.handle === post.username);
@@ -320,7 +364,7 @@ function summarizePost(post) {
     highValue,
     title: clip(`${post.name}：${summary}`, 80),
     summary,
-    points: [summary],
+    points: usefulPoints(post.text, summary),
     topics,
     sourceId: post.username.toLowerCase(),
     sourceName: post.name,
@@ -370,7 +414,7 @@ async function fetchLivePosts(token) {
     const userId = userPayload.data?.id;
     if (!userId) continue;
     const timeline = await xGet(`/users/${encodeURIComponent(userId)}/tweets`, token, {
-      max_results: "10",
+      max_results: "20",
       exclude: "retweets,replies",
       "tweet.fields": "created_at,public_metrics,author_id",
       expansions: "author_id",
@@ -381,7 +425,7 @@ async function fetchLivePosts(token) {
 
   const search = await xGet("/tweets/search/recent", token, {
     query: "(PCB OR CPO OR semiconductor OR chip OR GPU OR robotics OR 芯片 OR 机器人 OR 半导体) -is:retweet",
-    max_results: "10",
+    max_results: "20",
     "tweet.fields": "created_at,public_metrics,author_id",
     expansions: "author_id",
     "user.fields": "name,username",
@@ -400,7 +444,7 @@ async function main() {
 
   if (token) {
     const posts = await fetchLivePosts(token);
-    const items = posts.map(summarizePost);
+    const items = posts.map(summarizePost).filter(Boolean);
     snapshot = {
       generatedAt: now.toISOString(),
       lastUpdated: now.toISOString(),
