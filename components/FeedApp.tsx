@@ -43,8 +43,7 @@ export function FeedApp({ initial }: { initial: FeedSnapshot }) {
             AI 资讯研读
           </a>
           <div className="meta">
-            最近更新：{formatShanghaiTime(snapshot.lastUpdated)}（北京时间） · 每{" "}
-            {snapshot.refreshIntervalMinutes} 分钟刷新
+            最近更新：{formatShanghaiTime(snapshot.lastUpdated)}（北京时间） · 每 6 小时刷新
           </div>
         </div>
       </header>

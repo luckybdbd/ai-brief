@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-12-20T14:06:43.410Z",
   "lastUpdated": "2026-12-20T14:06:43.410Z",
-  "refreshIntervalMinutes": 15,
+  "refreshIntervalMinutes": 360,
   "liveFetch": "waiting_for_key",
   "liveFetchMessage": "实时抓取正在等待 X API 密钥。当前页面展示带标记的示例条目，以及可公开核对的文章。",
   "sampleMode": true,

@@ -1,6 +1,6 @@
 import type { TopicId, WatchAccount } from "./types";
 
-export const REFRESH_INTERVAL_MINUTES = 15;
+export const REFRESH_INTERVAL_MINUTES = 6 * 60;
 export const REFRESH_INTERVAL_MS = REFRESH_INTERVAL_MINUTES * 60 * 1000;
 
 export const TOPICS: { id: TopicId; label: string }[] = [

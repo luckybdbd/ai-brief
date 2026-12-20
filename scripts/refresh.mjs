@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const REFRESH_INTERVAL_MINUTES = 15;
+const REFRESH_INTERVAL_MINUTES = 6 * 60;
 const DATA_DIR = path.join(process.cwd(), "data");
 const FEED_PATH = path.join(DATA_DIR, "feed.json");
 const X_API_BASE = "https://api.x.com/2";

@@ -117,12 +117,16 @@ function isFresh(snapshot: FeedSnapshot, now: number): boolean {
   return Number.isFinite(updated) && now - updated < REFRESH_INTERVAL_MINUTES * 60 * 1000;
 }
 
+function withCurrentInterval(snapshot: FeedSnapshot): FeedSnapshot {
+  return { ...snapshot, refreshIntervalMinutes: REFRESH_INTERVAL_MINUTES };
+}
+
 export async function getFeedSnapshot(): Promise<FeedSnapshot> {
   const current = state();
   startRefreshLoop();
 
   if (current.snapshot && isFresh(current.snapshot, Date.now())) {
-    return current.snapshot;
+    return withCurrentInterval(current.snapshot);
   }
 
   if (!current.refreshing) {
@@ -140,7 +144,7 @@ export async function getFeedSnapshot(): Promise<FeedSnapshot> {
     });
   }
 
-  return current.refreshing;
+  return withCurrentInterval(await current.refreshing);
 }
 
 export function startRefreshLoop(): void {
