@@ -18,11 +18,10 @@ npm run dev
 
 打开 http://127.0.0.1:3000
 
-## 6 小时刷新
+## 刷新已暂停
 
-- GitHub Actions 工作流 `.github/workflows/refresh.yml` 每 6 小时运行 `scripts/refresh.mjs`，把最新摘要写入 `data/feed.json`。
-- 已发布站点把最新摘要写入自己的 Postgres，并按 6 小时周期刷新。
-- 没有 `X_BEARER_TOKEN` 时，刷新只会更新“最近更新”时间，并继续保留示例集。页面会写明实时抓取正在等待密钥。
+- 已发布站点不再按时间或按打开页面调用 X API，只读取上一次保存的内容。
+- GitHub Actions 定时刷新已关闭，不会调用 X API。
 
 计划任务要在默认分支上才会按 cron 自动运行。请在仓库 Settings → Secrets 中添加 `X_BEARER_TOKEN`，不要把密钥写进代码。
 

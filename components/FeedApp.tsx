@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { TOPICS } from "@/lib/config";
 import { formatShanghaiTime, topicLabel } from "@/lib/format";
 import type { FeedItem, FeedSnapshot, SourceKind, TopicId } from "@/lib/types";
@@ -16,16 +16,6 @@ export function FeedApp({ initial }: { initial: FeedSnapshot }) {
   const [snapshot, setSnapshot] = useState(initial);
   const [topic, setTopic] = useState<"all" | TopicId>("all");
   const [source, setSource] = useState<"all" | SourceKind>("all");
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      void fetch("/api/feed", { cache: "no-store" })
-        .then((response) => response.json())
-        .then((data: FeedSnapshot) => setSnapshot(data))
-        .catch(() => undefined);
-    }, snapshot.refreshIntervalMinutes * 60 * 1000);
-    return () => window.clearInterval(timer);
-  }, [snapshot.refreshIntervalMinutes]);
 
   const items = useMemo(() => {
     return snapshot.items.filter((item) => {
@@ -43,7 +33,7 @@ export function FeedApp({ initial }: { initial: FeedSnapshot }) {
             AI 资讯研读
           </a>
           <div className="meta">
-            最近更新：{formatShanghaiTime(snapshot.lastUpdated)}（北京时间） · 每 6 小时刷新
+            最近更新：{formatShanghaiTime(snapshot.lastUpdated)}（北京时间） · 自动刷新已暂停
           </div>
         </div>
       </header>

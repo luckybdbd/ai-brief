@@ -438,6 +438,8 @@ async function fetchLivePosts(token) {
 }
 
 async function main() {
+  console.log("refresh: paused; not calling the X API");
+  return;
   const now = new Date();
   const token = process.env.X_BEARER_TOKEN?.trim() ?? "";
   let snapshot = sampleSnapshot(now);
