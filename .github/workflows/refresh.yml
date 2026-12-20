@@ -1,0 +1,14 @@
+name: Refresh feed
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Automatic refresh is paused
+        run: echo "Scheduled X refresh is paused. This job does not call the X API."
